@@ -181,6 +181,9 @@ if (location.protocol == "file:") {
     for (const eventType of EVENTS) {
       watching.addEventListener(eventType, suppress, true);
     }
+    if (watching.parentNode === null) {
+      observer.observe(watching, mutOpts);
+    }
     return true;
   };
 
