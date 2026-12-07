@@ -20,12 +20,21 @@
 
 'use strict';
 
-if (location.protocol == "file:") {
+(() => {
+  try {
+    if (window.origin != "null" ||
+      (location.protocol != "file:" && top.location.protocol != "file:")) {
+      return;
+    }
+  } catch (e) {
+    return;
+  }
+  const locationURL = location.protocol == "file:" ? location : top.location;
   // Regard as "mutually safe" directories sharing a common ancestor at least this deep
   const SAFE_PATH_DEPTH = 5;
   const safePath = path => path.split("/", SAFE_PATH_DEPTH).join("/");
   const toDir = url => url.replace(/[^\/]+$/, "")
-  const CURRENT_DIR = safePath(toDir(location.pathname));
+  const CURRENT_DIR = safePath(toDir(locationURL.pathname));
 
   const watchList = new WeakSet();
   const blockedList = new WeakSet();
@@ -43,7 +52,7 @@ if (location.protocol == "file:") {
     if (filePath.startsWith(CURRENT_DIR)) {
       return true;
     }
-    const {href} = url;
+    const { href } = url;
     const allowed = ns?.canXLoad(href);
     notify(href, allowed);
     return allowed;
@@ -58,7 +67,7 @@ if (location.protocol == "file:") {
       documentUrl: document.URL,
       embeddingDocument: true,
     };
-    seen.record({policyType: type, request, allowed});
+    seen.record({ policyType: type, request, allowed });
     notifyPage();
 
     return request;
@@ -87,15 +96,15 @@ if (location.protocol == "file:") {
     if (!e.isTrusted) return;
     const { target } = e;
     const sURL = e.filename ||
-    target.currentSrc ||
-    target.src ||
-    target.data ||
-    target.href?.animVal ||
-    target.href;
+      target.currentSrc ||
+      target.src ||
+      target.data ||
+      target.href?.animVal ||
+      target.href;
     if (!sURL) return;
 
     const url = new URL(sURL,
-                        document.baseURI);
+      document.baseURI);
     if (!isAllowedPath(url)) {
       if (e.type == "loadstart") {
         block(target);
@@ -195,7 +204,7 @@ if (location.protocol == "file:") {
 
   const mutationsCallback = (records, observer) => {
     for (var r of records) {
-      switch(r.type) {
+      switch (r.type) {
         case "childList":
           [...r.addedNodes].forEach(watch);
           [...r.removedNodes].forEach(removed => {
@@ -203,10 +212,10 @@ if (location.protocol == "file:") {
               observer.observe(removed, mutOpts);
             }
           });
-        break;
+          break;
         case "attributes":
           checkSrc(r.target, r.attributeName);
-        break;
+          break;
       }
     }
   };
@@ -215,9 +224,9 @@ if (location.protocol == "file:") {
   observer.observe(document.documentElement, mutOpts);
 
   Worlds.connect("eventsHook", {
-    onConnect: port => {},
-    onMessage: ({watching}) => {
+    onConnect: port => { },
+    onMessage: ({ watching }) => {
       watch(watching);
     },
   });
-}
+})();

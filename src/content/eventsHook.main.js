@@ -20,10 +20,18 @@
 
 'use strict';
 
-if (location.protocol == "file:") {
-  const {exportFunction, patchWindow} = Worlds.main;
+(() => {
+  try {
+    if (window.origin != "null" ||
+      (location.protocol != "file:" && top.location.protocol != "file:")) {
+      return;
+    }
+  } catch (e) {
+    return;
+  }
+  const { exportFunction, patchWindow } = Worlds.main;
 
-  function modifyWindow(scope, {port, xray}) {
+  function modifyWindow(scope, { port, xray }) {
     const { window } = xray;
     const { document, Node, Document } = window;
 
@@ -59,7 +67,7 @@ if (location.protocol == "file:") {
 
     const watch = watching => {
       if (isNode(watching) && !watchList.has(watching)) {
-        const ownerDocument =  apply(nodeProps.ownerDocument, watching, NO_ARGS);
+        const ownerDocument = apply(nodeProps.ownerDocument, watching, NO_ARGS);
         const crossDoc = ownerDocument != document && !(watching instanceof Document);
         const parentNode = apply(nodeProps.parentNode, watching, NO_ARGS);
 
@@ -69,7 +77,7 @@ if (location.protocol == "file:") {
         }
 
         if (xray.enabled) {
-          port.postMessage({watching});
+          port.postMessage({ watching });
           watchList.add(watching);
           return;
         }
@@ -98,14 +106,14 @@ if (location.protocol == "file:") {
       }
     }
 
-    exportFunction(function(...args) {
+    exportFunction(function (...args) {
       watch(this);
       return apply(addEventListener, this, args);
-    }, EventTarget.prototype, {defineAs: "addEventListener"});
+    }, EventTarget.prototype, { defineAs: "addEventListener" });
 
     // patch every new node
     const nodeCreators = {
-      "Document":  ["createElement", "createElementNS", "createDocumentFragment"],
+      "Document": ["createElement", "createElementNS", "createDocumentFragment"],
       "Node": ["cloneNode"],
     }
     for (const clazz in nodeCreators) {
@@ -136,9 +144,9 @@ if (location.protocol == "file:") {
 
   Worlds.connect("eventsHook.main", {
     onConnect: port => {
-      patchWindow(modifyWindow, {port});
+      patchWindow(modifyWindow, { port });
     },
     onMessage: m => {
     },
   });
-}
+})();
