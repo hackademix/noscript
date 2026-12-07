@@ -401,11 +401,6 @@
       let xLoadable;
       if (Sites.isInternal(url) || !ns.isEnforced(tabId)) {
         policy = null;
-      } else if (contextUrl.startsWith("file:")) {
-        const contextDir = contextUrl.replace(/[^\/]*$/, '');
-        const urls = [...policy.sites.keys()].filter(u => u.startsWith("file:"));
-        xLoadable = urls.filter(u =>
-          policy.get(u, contextDir)?.perms?.capabilities.has("x-load"));
       }
 
       let permissions, unrestricted, cascaded;
@@ -435,6 +430,40 @@
             {permissions: cascadePermissions, restrictions: cascadeRestrictions}
           if (cascaded) {
             perms = policy.cascade(policyMatch, topUrl, cascaded);
+          }
+        }
+
+        if (contextUrl.startsWith("file:")) {
+          const contextDir = contextUrl.replace(/[^\/]*$/, '');
+          const urls = [...policy.sites.keys()].filter(u => u.startsWith("file:"));
+          xLoadable = urls.filter(u =>
+            policy.get(u, contextDir)?.perms?.capabilities.has("x-load"));
+
+          if (!perms.capabilities.has("x-load")) {
+            try {
+              Scripting.insertCSS({
+                target: {
+                  tabId,
+                  allFrames: true,
+                },
+                css: `
+                      *,
+                      *::before,
+                      *::after,
+                      *::marker {
+                          content: normal !important;
+                          shape-outside: none !important;
+                      }
+
+                      * {
+                          list-style-image: none !important;
+                      }
+                  `,
+                origin: "USER",
+              });
+            } catch (e) {
+              console.error(e);
+            }
           }
         }
         permissions = perms.dry();
