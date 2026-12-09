@@ -6,12 +6,13 @@ if ! [[ $commit_range ]]; then
   echo >&2 "nscl commits already in sync."
   exit 1
 fi
-pushd "$NSCL_PATH"
-git log --oneline "$commit_range"
-if ! git push ; then
-  popd
-  exit 1
+commits=$(git -C "$NSCL_PATH" log --oneline "$commit_range")
+echo "$commits"
+git -C "$NSCL_PATH" push || exit 1
+if [[ $(echo "$commits" | wc -l) == 1 ]]; then
+  msg="${commits#* }"
+else
+  msg='Updated to latest NoScript Commons Library.'
 fi
-popd
-git commit -m'[nscl] Updated to latest NoScript Commons Library.' "$NSCL_PATH"
+git commit -m"[nscl] $msg" "$NSCL_PATH"
 
