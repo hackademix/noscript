@@ -69,7 +69,7 @@ update_releases() {
 VER=$(ver_from_manifest "$MANIFEST_IN")
 if [ "$1" == "tag" ]; then
   # ensure nscl is up-to-date git-wise
-  bash "$BASE/nscl_gitsync.sh"
+  bash "$BASE/src/nscl/supercommit.sh"
   OPTS=""
   if [ "$2" != "quiet" ]; then
     OPTS="-e"
