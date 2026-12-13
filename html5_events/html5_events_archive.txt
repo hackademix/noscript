@@ -423,6 +423,8 @@ onscanningstatechanged
 onscostatuschanged
 onscroll
 onscrollend
+onscrollsnapchange
+onscrollsnapchanging
 onsecuritypolicyviolation
 onseeked
 onseeking
