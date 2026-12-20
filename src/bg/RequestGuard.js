@@ -152,6 +152,8 @@
       let requestKey = Policy.requestKey(url, policyType, documentUrl);
       let {map} = this;
       let records = map.has(tabId) ?  map.get(tabId) : this.initTab(tabId);
+      // a sub_frame's script status must not be replayed as a blocked frame (see #610)
+      const replayable = !(what === "noscriptFrame" && type === "sub_frame");
       if (what === "noscriptFrame" && type !== "object") {
         let nsf = records.noscriptFrames;
         nsf[frameId] = optValue;
@@ -174,7 +176,7 @@
         collection[type] ||= [];
         if (!collection[type].includes(requestKey)) {
           collection[type].push(requestKey);
-          if (Date.now() - records.timeStamp < this.INTERSTITIAL_MS) {
+          if (replayable && Date.now() - records.timeStamp < this.INTERSTITIAL_MS) {
             records.replayToContent.push({
               request, allowed: what != "blocked",
             });
