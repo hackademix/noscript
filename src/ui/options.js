@@ -79,6 +79,8 @@ document.querySelector("#version").textContent = _("Version",
 
   opt("amnesticUpdates", "local");
 
+  opt("defaultScopedCustom");
+
   {
     document.querySelector("#btn-reset").addEventListener("click", async ev => {
       if (confirm(_("reset_warning"))) {
