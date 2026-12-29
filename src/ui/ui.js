@@ -822,6 +822,9 @@ var UI = (() => {
         return;
       }
 
+      // Track whether we need to apply a change event after ctxSelect is created
+      let triggerSelectChangeEvent = false;
+
       customizer._preset = preset;
       this.setupCaps(perms, preset, row);
 
@@ -851,8 +854,14 @@ var UI = (() => {
         );
         if (this.mainUrl) {
           const key = row.contextMatch || Sites.optimalKey(this.mainUrl);
-          ctxSelect.appendChild(entry(key, Sites.toLabel(key))).selected =
-            !!row.contextMatch;
+          let newOpt = ctxSelect.appendChild(entry(key, Sites.toLabel(key)));
+          newOpt.selected = !!row.contextMatch;
+
+          // User wants scoped permission
+          if (!newOpt.selected && UI.sync.defaultScopedCustom) {
+            newOpt.selected = true;
+            triggerSelectChangeEvent = true;
+          }
         } else {
           if (!row._customPerms) row._customPerms = row.perms;
           let ctxSites = row._customPerms.contextual;
@@ -931,6 +940,12 @@ var UI = (() => {
       this.scrollableFit();
       row.classList.toggle("customizing", true);
       preset.setAttribute("aria-expanded", true);
+
+      // Apply change event to trigger logic
+      if (triggerSelectChangeEvent) {
+        ctxSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      
       window.setTimeout(
         () => {
           customizer.querySelector("input:not(:disabled)")?.focus();
